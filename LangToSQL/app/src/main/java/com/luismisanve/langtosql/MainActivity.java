@@ -1,14 +1,8 @@
 package com.luismisanve.langtosql;
 
-import android.graphics.Rect;
+import android.content.pm.ActivityInfo;
 import android.os.Bundle;
 import android.view.View;
-import android.view.ViewGroup;
-import android.view.ViewTreeObserver;
-import android.view.Window;
-import android.widget.ScrollView;
-import android.widget.Toast;
-
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import androidx.appcompat.app.*;
 import androidx.core.graphics.Insets;
@@ -58,8 +52,6 @@ public class MainActivity extends AppCompatActivity {
             AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM);
         }
 
-
-
         // Set Insets
         View root = findViewById(android.R.id.content);
 
@@ -77,5 +69,22 @@ public class MainActivity extends AppCompatActivity {
 
             return insets;
         });
+    }
+
+    // Methods
+    public void setBottomNavigationEnabled(boolean enabled) {
+        binding.navView.getMenu().setGroupEnabled(0, enabled);
+    }
+
+    public void setRotationLocked(boolean locked) {
+        if (locked) {
+            setRequestedOrientation(
+                    ActivityInfo.SCREEN_ORIENTATION_LOCKED
+            );
+        } else {
+            setRequestedOrientation(
+                    ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+            );
+        }
     }
 }

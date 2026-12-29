@@ -62,7 +62,6 @@ public class ConfigFragment extends Fragment {
     private final String ipFormat = "^(25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)\\.(25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)\\.(25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)\\.(25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)$";
     private final String portFormat = "^(6553[0-5]|655[0-2]\\d|65[0-4]\\d{2}|6[0-4]\\d{3}|[1-5]?\\d{1,4})$";
     private final String fileFormat = "^content://.*";
-    private final String apiFormat = "^AIza[0-9A-Za-z_-]{35}$";
     private final ActivityResultLauncher<Intent> filePickerLauncher =
             registerForActivityResult(
                     new ActivityResultContracts.StartActivityForResult(),
@@ -138,18 +137,18 @@ public class ConfigFragment extends Fragment {
                     if (Boolean.parseBoolean(aiConfig[0])) {
                         useGemini.performClick();
                         useGemini.setChecked(Boolean.parseBoolean(aiConfig[0]));
-                    } else {
+                    } else if (Boolean.parseBoolean(aiConfig[2])){
                         useLLM.performClick();
-                        useLLM.setChecked(!Boolean.parseBoolean(aiConfig[0]));
+                        useLLM.setChecked(Boolean.parseBoolean(aiConfig[2]));
                     }
                     if (aiConfig.length > 1)
                         geminiKeyText.setText(aiConfig[1]);
-                    if (aiConfig.length > 2)
-                        llmIpText.setText(aiConfig[2]);
                     if (aiConfig.length > 3)
-                        llmPortText.setText(aiConfig[3]);
+                        llmIpText.setText(aiConfig[3]);
                     if (aiConfig.length > 4)
-                        llmModelText.setText(aiConfig[4]);
+                        llmPortText.setText(aiConfig[4]);
+                    if (aiConfig.length > 5)
+                        llmModelText.setText(aiConfig[5]);
                 } else {
                     if (!useGemini.isChecked() && !useLLM.isChecked()) {
                         useGemini.performClick();
@@ -196,9 +195,11 @@ public class ConfigFragment extends Fragment {
             apiPortText.setEnabled(true);
 
             useGemini.setEnabled(false);
+            useGemini.setChecked(false);
             geminiKeyText.setEnabled(false);
             showCheck.setEnabled(false);
             useLLM.setEnabled(false);
+            useLLM.setChecked(false);
             llmIpText.setEnabled(false);
             llmPortText.setEnabled(false);
             llmModelText.setEnabled(false);
@@ -253,10 +254,13 @@ public class ConfigFragment extends Fragment {
         });
         saveButton.setOnClickListener(v -> {
             searchViews(root);
-            if (useSQLite.isChecked() && (fileText.getText().toString().isEmpty()) ||
-                useApi.isChecked() && (apiIpText.getText().toString().isEmpty() || apiPortText.getText().toString().isEmpty()) ||
-                useGemini.isChecked() && (geminiKeyText.getText().toString().isEmpty()) ||
-                useLLM.isChecked() && (llmIpText.getText().toString().isEmpty() || llmPortText.getText().toString().isEmpty() || llmModelText.getText().toString().isEmpty())) {
+            if ((useSQLite.isChecked() && fileText.getText().toString().isEmpty()) ||
+                (useApi.isChecked() && (apiIpText.getText().toString().isEmpty() || apiPortText.getText().toString().isEmpty())) ||
+                (!useApi.isChecked() && ( // Only validate AI settings when the REST API is not selected
+                    (useGemini.isChecked() && geminiKeyText.getText().toString().isEmpty()) ||
+                    (useLLM.isChecked() && (llmIpText.getText().toString().isEmpty() || llmPortText.getText().toString().isEmpty() || llmModelText.getText().toString().isEmpty()))
+                ))
+            ) {
                 // If any checked settings has its fields empty, it doesn't save and require the user to fill those fields
                 if (getContext() != null)
                     Toast.makeText(requireContext().getApplicationContext(), R.string.warning_config_requirement, Toast.LENGTH_LONG).show();
@@ -290,9 +294,6 @@ public class ConfigFragment extends Fragment {
         });
         apiPortText.setOnFocusChangeListener((v, focused) -> {
             checkFormat(focused, apiPortText, R.string.error_port_format, portFormat);
-        });
-        geminiKeyText.setOnFocusChangeListener((v, focused) -> {
-            checkFormat(focused, geminiKeyText, R.string.error_gemini_format, apiFormat);
         });
         llmIpText.setOnFocusChangeListener((v, focused) -> {
             checkFormat(focused, llmIpText, R.string.error_ip_format, ipFormat);
@@ -345,6 +346,7 @@ public class ConfigFragment extends Fragment {
     private StringBuilder buildAiSettings(){
         return new StringBuilder().append(useGemini.isChecked()).append(";")
                                     .append(geminiKeyText.getText()).append(";")
+                                    .append(useLLM.isChecked()).append(";")
                                     .append(llmIpText.getText()).append(";")
                                     .append(llmPortText.getText()).append(";")
                                     .append(llmModelText.getText());
@@ -509,8 +511,6 @@ public class ConfigFragment extends Fragment {
                     regex = portFormat;
                 else if (editText.getHint().toString().contains("file"))
                     regex = fileFormat;
-                else if (editText.getHint().toString().contains("API"))
-                    regex = apiFormat;
 
                 if (!regex.isEmpty())
                     checkFormat(false, editText, R.string.error_format, regex);

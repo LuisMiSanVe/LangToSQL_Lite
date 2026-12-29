@@ -21,6 +21,7 @@ import com.luismisanve.langtosql.ui.config.ConfigViewModel;
 import static android.view.View.*;
 import org.json.*;
 import java.io.*;
+import java.util.concurrent.TimeUnit;
 import okhttp3.*;
 
 public class RunFragment extends Fragment {
@@ -153,10 +154,10 @@ public class RunFragment extends Fragment {
                         llmIp = "";
                         llmPort = "";
                         llmModel = "";
-                    } else {
-                        llmIp = aiConfig[2];
-                        llmPort = aiConfig[3];
-                        llmModel = aiConfig[4];
+                    } else if (aiConfig.length > 0 && Boolean.parseBoolean(aiConfig[2])) {
+                        llmIp = aiConfig[3];
+                        llmPort = aiConfig[4];
+                        llmModel = aiConfig[5];
                         geminiKey = "";
                     }
                 }
@@ -207,7 +208,7 @@ public class RunFragment extends Fragment {
                             if (mapsFolder.exists()) {
                                 if (mapsFolder.listFiles().length > 0) {
                                     for (File map : mapsFolder.listFiles()) {
-                                        if (map.getName().contains(databaseName) && map.getName().contains(".map")) {
+                                        if (map.getName().equals(databaseName + ".map")) {
                                             json = fileManager.readFromFile(map.getName());
                                         }
                                     }
@@ -230,7 +231,12 @@ public class RunFragment extends Fragment {
                                 json +
                                 "\nAnd this is my request: ";
 
-                OkHttpClient client = new OkHttpClient();
+                OkHttpClient client = new OkHttpClient.Builder()
+                        .connectTimeout(60, TimeUnit.SECONDS)
+                        .readTimeout(60, TimeUnit.SECONDS)
+                        .writeTimeout(60, TimeUnit.SECONDS)
+                        .callTimeout(120, TimeUnit.SECONDS)
+                        .build();
                 String endpoint = "";
                 String requestUri = "";
                 Object aibody = null;
@@ -631,8 +637,13 @@ public class RunFragment extends Fragment {
         int layoutGravity = Gravity.BOTTOM;
         int transZ = -1;
         ImageView.ScaleType scaleType = ImageView.ScaleType.FIT_XY;
+        boolean loadingScreenVisible = imageBack.getTranslationZ() < 0;
 
-        if (imageBack.getTranslationZ()<0) {
+        // Un/lock the app
+        ((MainActivity) requireActivity()).setBottomNavigationEnabled(!loadingScreenVisible);
+        ((MainActivity) requireActivity()).setRotationLocked(loadingScreenVisible);
+
+        if (loadingScreenVisible) {
             Glide.with(this)
                     .asGif()
                     .load(R.drawable.load)

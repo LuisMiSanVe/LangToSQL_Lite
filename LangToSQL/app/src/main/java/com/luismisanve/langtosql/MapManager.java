@@ -68,7 +68,7 @@ public class MapManager {
             try {
                 // OBTAIN DB
                 // Tables
-                Cursor tablesDB = sqliteDb.rawQuery("SELECT name AS table_name FROM sqlite_schema WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name;", null);
+                Cursor tablesDB = sqliteDb.rawQuery("SELECT name AS table_name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name;", null);
                 // Table    Column
                 Map<String, List<String>> tables = new Hashtable<String, List<String>>();
 
